@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptForge — Cibermedida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a0f;
+    --surface: #0d1520;
+    --surface2: #111d2e;
+    --border: #1a2e45;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #e2eaf5;
+    --muted: #5a7a9a;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glowing orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.18;
+  }
+  .orb-1 { width: 400px; height: 400px; background: var(--accent2); top: -100px; right: -100px; }
+  .orb-2 { width: 300px; height: 300px; background: var(--accent); bottom: 0; left: -80px; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 28px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin-bottom: 14px;
+  }
+
+  .hero h1 .highlight {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ─── CATEGORIES ─── */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .cat-btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .cat-btn.active {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    color: var(--accent);
+  }
+
+  /* ─── MAIN FORM ─── */
+  .forge-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .forge-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), transparent);
+  }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) { .fields-grid { grid-template-columns: 1fr; } }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s;
+    outline: none;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.07);
+  }
+
+  select option { background: var(--surface2); }
+
+  textarea {
+    resize: vertical;
+    min-height: 90px;
+    line-height: 1.5;
+  }
+
+  /* ─── LEVEL PILLS ─── */
+  .level-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .level-pill {
+    flex: 1;
+    padding: 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .level-pill:hover { border-color: var(--accent); }
+  .level-pill.active { background: rgba(0,229,255,0.1); border-color: var(--accent); color: var(--accent); }
+
+  /* ─── GENERATE BUTTON ─── */
+  .btn-generate {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #00b8cc, var(--accent2));
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(0,229,255,0.25);
+  }
+
+  .btn-generate:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-generate .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+
+  .btn-generate.loading .spinner { display: block; }
+  .btn-generate.loading .btn-text { opacity: 0.7; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── OUTPUT ─── */
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+
+  .output-card.visible { display: block; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .output-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-action {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-action:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-action.copied { border-color: var(--success); color: var(--success); }
+
+  .prompt-output {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 60px;
+  }
+
+  .prompt-output .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    background: var(--accent);
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Tips row */
+  .variations-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .variation-chip {
+    padding: 6px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .variation-chip:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ─── HISTORY ─── */
+  .history-section {
+    margin-top: 40px;
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .btn-clear {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .btn-clear:hover { color: var(--danger); }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .history-item:hover { border-color: var(--accent); }
+
+  .history-content { flex: 1; }
+
+  .history-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 4px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .history-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .history-copy {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+
+  .history-copy:hover { color: var(--accent); }
+
+  .empty-history {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    margin-top: 60px;
+    padding: 24px 0;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* Error state */
+  .error-msg {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #fca5a5;
+    font-size: 13px;
+    margin-top: 16px;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">Prompt<span>Forge</span></div>
+    </div>
+    <span class="badge">CIBERMEDIDA · IA APLICADA</span>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Genera prompts<br><span class="highlight">perfectos con IA</span></h1>
+    <p>Describe tu idea y obtén un prompt optimizado listo para usar en cualquier herramienta de inteligencia artificial.</p>
+  </div>
+
+  <!-- CATEGORÍAS -->
+  <div class="section-label">// Categoría</div>
+  <div class="categories">
+    <button class="cat-btn active" data-cat="general">🌐 General</button>
+    <button class="cat-btn" data-cat="educacion">📚 Educación</button>
+    <button class="cat-btn" data-cat="marketing">📢 Marketing</button>
+    <button class="cat-btn" data-cat="codigo">💻 Código</button>
+    <button class="cat-btn" data-cat="imagen">🎨 Imagen</button>
+    <button class="cat-btn" data-cat="analisis">🔍 Análisis</button>
+    <button class="cat-btn" data-cat="escritura">✍️ Escritura</button>
+    <button class="cat-btn" data-cat="negocio">💼 Negocio</button>
+  </div>
+
+  <!-- FORGE CARD -->
+  <div class="forge-card">
+    <div class="fields-grid">
+      <div class="field full">
+        <label>¿Qué quieres conseguir?</label>
+        <textarea id="topic" placeholder="Ej: Explicar qué es la inteligencia artificial a estudiantes de bachillerato..." rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Herramienta destino</label>
+        <select id="tool">
+          <option value="ChatGPT">ChatGPT</option>
+          <option value="Claude">Claude</option>
+          <option value="Gemini">Gemini</option>
+          <option value="Copilot">Microsoft Copilot</option>
+          <option value="Midjourney">Midjourney</option>
+          <option value="DALL-E">DALL-E</option>
+          <option value="Stable Diffusion">Stable Diffusion</option>
+          <option value="cualquier IA">Cualquier IA</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Tono</label>
+        <select id="tone">
+          <option value="profesional">Profesional</option>
+          <option value="educativo y claro">Educativo y claro</option>
+          <option value="creativo">Creativo</option>
+          <option value="conciso y directo">Conciso y directo</option>
+          <option value="amigable y cercano">Amigable y cercano</option>
+          <option value="técnico y detallado">Técnico y detallado</option>
+          <option value="persuasivo">Persuasivo</option>
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Contexto adicional (opcional)</label>
+        <input type="text" id="context" placeholder="Ej: Para alumnos de 16 años, sin conocimientos previos...">
+      </div>
+
+      <div class="field full">
+        <label>Nivel de detalle del prompt</label>
+        <div class="level-group">
+          <button class="level-pill" data-level="simple">⚡ Simple</button>
+          <button class="level-pill active" data-level="intermedio">🎯 Intermedio</button>
+          <button class="level-pill" data-level="avanzado">🚀 Avanzado</button>
+          <button class="level-pill" data-level="experto">🧠 Experto</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generatePrompt()">
+      <div class="spinner"></div>
+      <span class="btn-text">⚡ Generar Prompt</span>
+    </button>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-card" id="outputCard">
+    <div class="output-header">
+      <div class="output-title">
+        <span style="color:var(--success)">●</span> Prompt generado
+      </div>
+      <div class="output-actions">
+        <button class="btn-action" id="copyBtn" onclick="copyPrompt()">📋 Copiar</button>
+        <button class="btn-action" onclick="generatePrompt()">🔄 Regenerar</button>
+      </div>
+    </div>
+    <div class="prompt-output" id="promptOutput"></div>
+    <div class="variations-row" id="variationsRow"></div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="history-section" id="historySection" style="display:none">
+    <div class="history-header">
+      <div class="section-label">// Historial de sesión</div>
+      <button class="btn-clear" onclick="clearHistory()">✕ Limpiar</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <footer>
+    Powered by <a href="https://cibermedida.es" target="_blank">cibermedida.es</a> · Inteligencia Artificial Aplicada · 2026
+  </footer>
+
+</div>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────
+  let selectedCategory = 'general';
+  let selectedLevel = 'intermedio';
+  let history = [];
+  let currentPrompt = '';
+
+  // ─── CATEGORY BUTTONS ────────────────────────────────────
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedCategory = btn.dataset.cat;
+    });
+  });
+
+  // ─── LEVEL PILLS ─────────────────────────────────────────
+  document.querySelectorAll('.level-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.level-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      selectedLevel = pill.dataset.level;
+    });
+  });
+
+  // ─── GENERATE ────────────────────────────────────────────
+  async function generatePrompt() {
+    const topic   = document.getElementById('topic').value.trim();
+    const tool    = document.getElementById('tool').value;
+    const tone    = document.getElementById('tone').value;
+    const ctx     = document.getElementById('context').value.trim();
+
+    if (!topic) {
+      showError('Por favor, describe qué quieres conseguir.');
+      return;
+    }
+
+    hideError();
+    setLoading(true);
+
+    const levelInstructions = {
+      simple:     'Crea un prompt corto, claro y directo (2-3 frases máximo).',
+      intermedio: 'Crea un prompt bien estructurado con rol, tarea y formato esperado (5-8 frases).',
+      avanzado:   'Crea un prompt detallado con rol, contexto, tarea, restricciones y ejemplos si aplica.',
+      experto:    'Crea un prompt exhaustivo con técnicas avanzadas: Chain-of-Thought, rol detallado, contexto rico, restricciones, criterios de éxito y ejemplos concretos.'
+    };
+
+    const categoryHints = {
+      general:   'Prompt de uso general.',
+      educacion: 'Prompt orientado a educación, aprendizaje y pedagogía.',
+      marketing: 'Prompt para marketing, copywriting y comunicación de marca.',
+      codigo:    'Prompt técnico para programación y desarrollo de software.',
+      imagen:    'Prompt para generación de imágenes con IA (sé descriptivo: estilo, luz, composición, colores).',
+      analisis:  'Prompt para análisis, investigación y síntesis de información.',
+      escritura: 'Prompt para redacción, narrativa y contenido creativo.',
+      negocio:   'Prompt orientado a estrategia empresarial, productividad y negocios.'
+    };
+
+    const systemPrompt = `Eres un experto en Prompt Engineering y en el uso profesional de herramientas de IA.
+Tu misión es generar prompts optimizados y listos para usar, en ESPAÑOL.
+
+Reglas:
+- Genera SOLO el prompt, sin explicaciones previas ni posteriores.
+- No uses frases como "Aquí tienes el prompt:" ni asteriscos de markdown.
+- El prompt debe empezar directamente con su contenido.
+- Escríbelo como si el usuario fuera a pegarlo directamente en la IA.
+- Si el prompt es para generación de imagen, usa el idioma más adecuado para Midjourney/DALL-E (puedes mezclar inglés para los descriptores técnicos).
+- Adapta el tono a: ${tone}.
+- Herramienta destino: ${tool}.
+- Categoría: ${categoryHints[selectedCategory]}
+- Nivel: ${levelInstructions[selectedLevel]}`;
+
+    const userMsg = `Necesito un prompt optimizado para ${tool} sobre lo siguiente:
+
+OBJETIVO: ${topic}
+${ctx ? `CONTEXTO: ${ctx}` : ''}
+
+Genera el prompt ahora.`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userMsg }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || 'Error en la API');
+      }
+
+      const data = await response.json();
+      const prompt = data.content?.[0]?.text?.trim() || '';
+
+      if (!prompt) throw new Error('No se recibió respuesta.');
+
+      currentPrompt = prompt;
+      displayPrompt(prompt);
+      addToHistory(topic, prompt, selectedCategory, tool);
+
+    } catch (err) {
+      showError('Error al conectar con la IA: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ─── DISPLAY ─────────────────────────────────────────────
+  function displayPrompt(text) {
+    const card = document.getElementById('outputCard');
+    const output = document.getElementById('promptOutput');
+    const variationsRow = document.getElementById('variationsRow');
+
+    card.classList.add('visible');
+    output.innerHTML = '';
+
+    // Typing effect
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    output.appendChild(cursor);
+
+    const speed = text.length > 500 ? 8 : 14;
+    const interval = setInterval(() => {
+      if (i < text.length) {
+        cursor.before(text[i]);
+        i++;
+      } else {
+        cursor.remove();
+        clearInterval(interval);
+      }
+    }, speed);
+
+    // Suggestions
+    const suggestions = getSuggestions();
+    variationsRow.innerHTML = suggestions.map(s =>
+      `<button class="variation-chip" onclick="applyVariation('${s.replace(/'/g, "\\'")}')">↩ ${s}</button>`
+    ).join('');
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function getSuggestions() {
+    const map = {
+      general:   ['Hazlo más conciso', 'Añade ejemplos', 'Versión formal'],
+      educacion: ['Para niños', 'Nivel universitario', 'Con ejercicios prácticos'],
+      marketing: ['Enfocado en beneficios', 'Con llamada a la acción', 'Para redes sociales'],
+      codigo:    ['Con comentarios', 'Versión en Python', 'Añade manejo de errores'],
+      imagen:    ['Estilo cinematográfico', 'Más detallado', 'Estilo minimalista'],
+      analisis:  ['Con conclusiones', 'Más crítico', 'Incluye fuentes'],
+      escritura: ['Estilo periodístico', 'Más narrativo', 'Primera persona'],
+      negocio:   ['Para inversores', 'Executive summary', 'Con métricas'],
+    };
+    return map[selectedCategory] || map.general;
+  }
+
+  function applyVariation(variation) {
+    const topic = document.getElementById('topic');
+    const current = topic.value.trim();
+    topic.value = current + (current ? '. ' : '') + variation;
+    generatePrompt();
+  }
+
+  // ─── COPY ────────────────────────────────────────────────
+  async function copyPrompt() {
+    if (!currentPrompt) return;
+    await navigator.clipboard.writeText(currentPrompt);
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ ¡Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '📋 Copiar';
+      btn.classList.remove('copied');
+    }, 2000);
+  }
+
+  // ─── HISTORY ─────────────────────────────────────────────
+  function addToHistory(topic, prompt, cat, tool) {
+    const item = { topic, prompt, cat, tool, time: new Date() };
+    history.unshift(item);
+    if (history.length > 8) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const section = document.getElementById('historySection');
+    const list = document.getElementById('historyList');
+
+    if (history.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+
+    section.style.display = 'block';
+    list.innerHTML = history.map((item, i) => `
+      <div class="history-item" onclick="loadHistory(${i})">
+        <div class="history-content">
+          <div class="history-meta">
+            <span>${item.cat}</span>
+            <span>·</span>
+            <span>${item.tool}</span>
+            <span>·</span>
+            <span>${item.time.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}</span>
+          </div>
+          <div class="history-text">${escHtml(item.prompt)}</div>
+        </div>
+        <button class="history-copy" onclick="event.stopPropagation(); copyText('${escJs(item.prompt)}')" title="Copiar">📋</button>
+      </div>
+    `).join('');
+  }
+
+  function loadHistory(i) {
+    currentPrompt = history[i].prompt;
+    displayPrompt(history[i].prompt);
+  }
+
+  async function copyText(text) {
+    await navigator.clipboard.writeText(text);
+  }
+
+  function clearHistory() {
+    history = [];
+    renderHistory();
+  }
+
+  // ─── UTILS ───────────────────────────────────────────────
+  function setLoading(on) {
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = on;
+    btn.classList.toggle('loading', on);
+    btn.querySelector('.btn-text').textContent = on ? 'Generando...' : '⚡ Generar Prompt';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.classList.add('visible');
+  }
+
+  function hideError() {
+    document.getElementById('errorMsg').classList.remove('visible');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function escJs(str) {
+    return str.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+  }
+
+  // ─── ENTER KEY ───────────────────────────────────────────
+  document.getElementById('topic').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) generatePrompt();
+  });
+</script>
+</body>
+</html>
